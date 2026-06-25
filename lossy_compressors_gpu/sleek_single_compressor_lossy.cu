@@ -41,7 +41,6 @@ Sponsor: This material is based upon work supported by the U.S. National Science
 
 #define NDEBUG
 
-
 #include <string>
 #include <cmath>
 #include <cassert>
