@@ -38,8 +38,8 @@
 #
 # Sponsor: This material is based upon work supported by the U.S. National Science Foundation under Grant Number 2403380 and by the U.S. Department of Energy, Office of Science, Office of Advanced Scientific Research (ASCR), under Award Number DE-SC0022223.
 
-nvcc -O3 -arch=sm_80 grabcc.cu -o grabcc
-nvcc -O3 -arch=sm_80 grabname.cu -o grabname
+nvcc -O3 -arch=sm_89 grabcc.cu -o grabcc
+nvcc -O3 -arch=sm_89 grabname.cu -o grabname
 GPUARCH="$(./grabcc)"
 GPUNAME="$(./grabname)"
 

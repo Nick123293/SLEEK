@@ -14,3 +14,5 @@ sleek_single_decompressor_lossless
 sleek_single_decompressor_lossless_cpu
 sleek_single_decompressor_lossy
 sleek_single_decompressor_lossy_cpu
+*_decompressor_*
+*_compressor_*
