@@ -52,6 +52,9 @@ nvcc -O3 -arch=$GPUARCH -DARTIFACT ./lossless_compressors_gpu/sleek_single_decom
 nvcc -O3 -arch=$GPUARCH -DARTIFACT -Xcompiler -fopenmp ./lossy_compressors_gpu/sleek_single_compressor_lossy.cu -o sleek_single_compressor_lossy
 nvcc -O3 -arch=$GPUARCH -DARTIFACT -Xcompiler -fopenmp ./lossy_compressors_gpu/sleek_single_decompressor_lossy.cu -o sleek_single_decompressor_lossy
 
+nvcc -O3 -arch=sm_89 -DARTIFACT -Xcompiler -fopenmp -DNUM_RUNS=10 ./lossy_compressors_gpu/sleek_single_compressor_lossy.cu -o sleek_single_compressor_lossy_10runs
+nvcc -O3 -arch=sm_89 -DARTIFACT -Xcompiler -fopenmp -DNUM_RUNS=10 ./lossy_compressors_gpu/sleek_single_decompressor_lossy.cu -o sleek_single_decompressor_lossy_10runs
+
 nvcc -O3 -arch=$GPUARCH ./memcpy.cu -o GPUmemcpy
 
 g++ -O3 -fopenmp -march=native -std=c++17 -DARTIFACT ./lossless_compressors_cpu/sleek_single_compressor.cpp -o sleek_single_compressor_lossless_cpu

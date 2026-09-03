@@ -41,6 +41,11 @@ Sponsor: This material is based upon work supported by the U.S. National Science
 
 #define NDEBUG
 
+#ifndef NUM_RUNS
+#define NUM_RUNS 1
+#endif
+static_assert(NUM_RUNS > 0, "NUM_RUNS must be greater than zero");
+
 
 #include <cmath>
 #include <string>
@@ -520,11 +525,17 @@ int main(int argc, char* argv [])
   // time GPU decoding
   GPUTimer dtimer;
   long long ddecsize = 0;
-  dtimer.start();
-  d_reset<<<1, 1>>>();
-  d_decode<<<blocks, TPB>>>(d_encoded, d_decoded, d_decsize, thr_e, offs);
-  cudaDeviceSynchronize();
-  double runtime = dtimer.stop();
+  double runtimes[NUM_RUNS];
+  double throughputs[NUM_RUNS];
+  for (int run = 0; run < NUM_RUNS; run++) {
+    dtimer.start();
+    d_reset<<<1, 1>>>();
+    d_decode<<<blocks, TPB>>>(d_encoded, d_decoded, d_decsize, thr_e, offs);
+    cudaDeviceSynchronize();
+    const double run_runtime = dtimer.stop();
+    runtimes[run] = dtimer.stop();
+    throughputs[run] = (pre_size * 0.000000001) / runtimes[run];
+  }
 
   cudaMemcpy(&ddecsize, d_decsize, sizeof(long long), cudaMemcpyDeviceToHost);
   // get decoded GPU result
@@ -542,9 +553,8 @@ int main(int argc, char* argv [])
 
   #if defined(ARTIFACT)
     if (perf) {
-      printf("decoding time: %.6f s\n", runtime);
-      double throughput = ddecsize * 0.000000001 / runtime;
-      printf("decoding throughput: %8.3f Gbytes/s\n", throughput);
+      printf("median decoding time: %.6f s (%d runs)\n", runtimes[NUM_RUNS/2], NUM_RUNS);
+      printf("median decoding throughput: %8.3f Gbytes/s (%d runs)\n", throughputs[NUM_RUNS/2], NUM_RUNS);
       CheckCuda(__LINE__);
     }
   #endif

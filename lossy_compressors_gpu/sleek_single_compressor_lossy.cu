@@ -54,6 +54,11 @@ static const int CS = 1024 * 16;  // chunk size (in bytes) [must be multiple of 
 static const int TPB = 512;  // threads per block [must be power of 2 and at least 128]
 #define WS 32
 
+#ifndef NUM_RUNS
+#define NUM_RUNS 1
+#endif
+static_assert(NUM_RUNS > 0, "NUM_RUNS must be greater than zero");
+
 
 #define to_float(val) \
     (sizeof(type_f) == sizeof(float) ? std::stof(val) : std::stod(val))
@@ -533,15 +538,19 @@ int main(int argc, char* argv [])
   #endif
 
   GPUTimer dtimer;
-  dtimer.start();
-  long long* d_fullcarry;
-  cudaMalloc((void **)&d_fullcarry, chunks * sizeof(long long));
-  d_reset<<<1, 1>>>();
-  cudaMemset(d_fullcarry, 0, chunks * sizeof(long long));
-  d_encode<<<blocks, TPB>>>(d_input, insize, d_encoded, d_encsize, d_fullcarry, eb_e, thr_e, offs);
-  cudaFree(d_fullcarry);
-  cudaDeviceSynchronize();
-  double runtime = dtimer.stop();
+  double runtimes[NUM_RUNS];
+  double throughputs[NUM_RUNS];
+  for (int run = 0; run < NUM_RUNS; run++) {
+    dtimer.start();
+    long long* d_fullcarry;
+    cudaMalloc((void **)&d_fullcarry, chunks * sizeof(long long));
+    d_reset<<<1, 1>>>();
+    cudaMemset(d_fullcarry, 0, chunks * sizeof(long long));
+    d_encode<<<blocks, TPB>>>(d_input, insize, d_encoded, d_encsize, d_fullcarry, eb_e, thr_e, offs);    cudaFree(d_fullcarry);
+    cudaDeviceSynchronize();
+    runtimes[run] = dtimer.stop();
+    throughputs[run] = (insize * 0.000000001) / runtimes[run];
+  }
 
   // get encoded GPU result
   long long dencsize = 0;
@@ -555,9 +564,8 @@ int main(int argc, char* argv [])
 
   #if defined(ARTIFACT)
     if (perf) {
-      printf("encoding time: %.6f s\n", runtime);
-      double throughput = insize * 0.000000001 / runtime;
-      printf("encoding throughput: %8.3f Gbytes/s\n", throughput);
+      printf("median encoding time: %.6f s (%d runs)\n", runtimes[NUM_RUNS/2], NUM_RUNS);
+      printf("median encoding throughput: %8.3f Gbytes/s (%d runs)\n", throughputs[NUM_RUNS/2], NUM_RUNS);
       CheckCuda(__LINE__);
     }
   #endif
