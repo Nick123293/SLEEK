@@ -53,6 +53,8 @@ static_assert(NUM_RUNS > 0, "NUM_RUNS must be greater than zero");
 #include <stdexcept>
 #include <cuda.h>
 #include <cuda/std/limits>
+#include <array>
+#include <algorithm>
 
 
 using byte = unsigned char;
@@ -525,17 +527,19 @@ int main(int argc, char* argv [])
   // time GPU decoding
   GPUTimer dtimer;
   long long ddecsize = 0;
-  double runtimes[NUM_RUNS];
-  double throughputs[NUM_RUNS];
+  std::array<double, NUM_RUNS> runtimes;
   for (int run = 0; run < NUM_RUNS; run++) {
     dtimer.start();
     d_reset<<<1, 1>>>();
     d_decode<<<blocks, TPB>>>(d_encoded, d_decoded, d_decsize, thr_e, offs);
     cudaDeviceSynchronize();
     const double run_runtime = dtimer.stop();
-    runtimes[run] = dtimer.stop();
-    throughputs[run] = (pre_size * 0.000000001) / runtimes[run];
+    runtimes[run] = run_runtime;
   }
+  std::sort(runtimes.begin(), runtimes.end());
+  double median_runtime;
+  if (NUM_RUNS % 2 == 0) median_runtime = (runtimes[NUM_RUNS / 2 - 1] + runtimes[NUM_RUNS / 2]) / 2.0;
+  else median_runtime = runtimes[NUM_RUNS / 2];
 
   cudaMemcpy(&ddecsize, d_decsize, sizeof(long long), cudaMemcpyDeviceToHost);
   // get decoded GPU result
@@ -553,8 +557,8 @@ int main(int argc, char* argv [])
 
   #if defined(ARTIFACT)
     if (perf) {
-      printf("median decoding time: %.6f s (%d runs)\n", runtimes[NUM_RUNS/2], NUM_RUNS);
-      printf("median decoding throughput: %8.3f Gbytes/s (%d runs)\n", throughputs[NUM_RUNS/2], NUM_RUNS);
+      printf("median decoding time: %.6f s (%d runs)\n", median_runtime, NUM_RUNS);
+      printf("median decoding throughput: %8.3f Gbytes/s (%d runs)\n", (pre_size * 0.000000001) / median_runtime, NUM_RUNS);
       CheckCuda(__LINE__);
     }
   #endif

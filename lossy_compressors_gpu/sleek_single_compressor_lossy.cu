@@ -43,6 +43,8 @@ Sponsor: This material is based upon work supported by the U.S. National Science
 
 #include <string>
 #include <cmath>
+#include <array>
+#include <algorithm>
 #include <cassert>
 #include <cuda.h>
 #include <stdexcept>
@@ -538,8 +540,7 @@ int main(int argc, char* argv [])
   #endif
 
   GPUTimer dtimer;
-  double runtimes[NUM_RUNS];
-  double throughputs[NUM_RUNS];
+  std::array<double, NUM_RUNS> runtimes;
   for (int run = 0; run < NUM_RUNS; run++) {
     dtimer.start();
     long long* d_fullcarry;
@@ -549,8 +550,11 @@ int main(int argc, char* argv [])
     d_encode<<<blocks, TPB>>>(d_input, insize, d_encoded, d_encsize, d_fullcarry, eb_e, thr_e, offs);    cudaFree(d_fullcarry);
     cudaDeviceSynchronize();
     runtimes[run] = dtimer.stop();
-    throughputs[run] = (insize * 0.000000001) / runtimes[run];
   }
+  std::sort(runtimes.begin(), runtimes.end());
+  double median_runtime;
+  if (NUM_RUNS % 2 == 0) median_runtime = (runtimes[NUM_RUNS / 2 - 1] + runtimes[NUM_RUNS / 2]) / 2.0;
+  else median_runtime = runtimes[NUM_RUNS / 2];
 
   // get encoded GPU result
   long long dencsize = 0;
@@ -564,8 +568,8 @@ int main(int argc, char* argv [])
 
   #if defined(ARTIFACT)
     if (perf) {
-      printf("median encoding time: %.6f s (%d runs)\n", runtimes[NUM_RUNS/2], NUM_RUNS);
-      printf("median encoding throughput: %8.3f Gbytes/s (%d runs)\n", throughputs[NUM_RUNS/2], NUM_RUNS);
+      printf("median encoding time: %.6f s (%d runs)\n", median_runtime, NUM_RUNS);
+      printf("median encoding throughput: %8.3f Gbytes/s (%d runs)\n", (insize * 0.000000001) / median_runtime, NUM_RUNS);
       CheckCuda(__LINE__);
     }
   #endif
