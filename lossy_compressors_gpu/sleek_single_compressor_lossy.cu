@@ -53,6 +53,7 @@ using byte = unsigned char;
 using type_u = unsigned int;
 using type_f = float;
 static const int CS = 1024 * 16;  // chunk size (in bytes) [must be multiple of 8]
+static const int EXTRA_SHARED_BYTES = 1024 * 8;  // unused per-block padding for occupancy experiments
 static const int TPB = 512;  // threads per block [must be power of 2 and at least 128]
 #define WS 32
 
@@ -338,8 +339,8 @@ static __global__ __launch_bounds__(TPB, 3)
 #endif
 void d_encode(const byte* const __restrict__ input, const long long insize, byte* const __restrict__ output, long long* const __restrict__ outsize, long long* const __restrict__ fullcarry, const int eb_e, const int thr_e, const int offs)
 {
-  // allocate shared memory buffer
-  __shared__ long long chunk [2 * (CS / sizeof(long long)) + 17];
+  // Reserve extra shared memory after the working buffer without changing its layout.
+  __shared__ long long chunk [2 * (CS / sizeof(long long)) + 17 + (EXTRA_SHARED_BYTES / sizeof(long long))];
 
   // split into 3 shared memory buffers
   byte* in = (byte*)&chunk[0 * (CS / sizeof(long long))];
